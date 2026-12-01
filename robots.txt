@@ -1,0 +1,10 @@
+# Afeliya — временная версия на GitHub Pages.
+# Индексация отключена: вместе с <meta name="robots" content="noindex"> в HTML.
+# После переноса на постоянный домен:
+#   1) заменить Disallow на пустое значение или "/server/"
+#   2) раскомментировать строку Sitemap с реальным адресом домена
+#   3) убрать noindex из HTML (см. README.md)
+User-agent: *
+Disallow: /
+
+# Sitemap добавляется после переноса на постоянный домен.
