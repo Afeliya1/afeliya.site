@@ -356,7 +356,7 @@ function toast(msg, ms = 5000) {
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
-    list.innerHTML = "";
+    list.innerHTML = ""; // nosec: очистка списка, данных нет
     favs.forEach((id) => {
       const it = findItem(id);
       if (!it) return;
@@ -373,7 +373,7 @@ function toast(msg, ms = 5000) {
       del.className = "f-del";
       del.type = "button";
       del.setAttribute("aria-label", "Убрать " + it.name + " из избранного");
-      del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'; // nosec: статическая SVG-иконка
       on(del, "click", () => { favs.delete(id); save(); render(); });
       li.appendChild(name);
       li.appendChild(del);
@@ -470,7 +470,7 @@ function toast(msg, ms = 5000) {
       items.map((it) => '<th scope="col">' + it.name + "</th>").join("") + "</tr>";
     const row = (label, fn) => "<tr><th scope=\"row\">" + label + "</th>" +
       items.map((it) => "<td>" + fn(it) + "</td>").join("") + "</tr>";
-    table.innerHTML =
+    table.innerHTML = // nosec: только статические PRICING/COMPARE_META, ввода пользователя нет
       head +
       row("Цена", (it) => fmt(it.price) + " ₽" + (SUFFIX[it.id] || "")) +
       row("Срок", (it) => it.variant) +
@@ -594,7 +594,7 @@ function toast(msg, ms = 5000) {
   };
 
   const renderItems = () => {
-    itemsBox.innerHTML = "";
+    itemsBox.innerHTML = ""; // nosec: очистка списка, данных нет
     if (!state.type) return;
     TYPE_ITEMS[state.type].forEach((id) => {
       const it = findItem(id);
@@ -898,7 +898,7 @@ function toast(msg, ms = 5000) {
       disc = Math.round(sum * 0.1);
       sum -= disc;
     }
-    return { names, sum, disc, count: names.length };
+    return { names, sum, disc, count: names.length, hasSite, hasBot };
   };
   const SITE_IDS = ["vizitka", "landing", "corporate", "catalog", "shop"];
 
@@ -955,7 +955,8 @@ function toast(msg, ms = 5000) {
       /сколько стоит/.test(t);
     if (priceIntent) {
       const parsed = parseSet(t);
-      if (parsed.count) {
+      const wantsSite = /(сайт|сайты|сайтом|лендинг|визитк|каталог|магазин|корпоратив)/.test(t);
+      if (parsed.count && !(wantsSite && !parsed.hasSite)) {
         const discLine = parsed.disc
           ? "<p>За связку «сайт + бот» −10%: " + fmt(parsed.disc) + " ₽. Итого: " + fmt(parsed.sum) + " ₽.</p>"
           : "<p>Итого: " + fmt(parsed.sum) + " ₽.</p>";
@@ -975,7 +976,7 @@ function toast(msg, ms = 5000) {
     const div = document.createElement("div");
     div.className = "msg msg-" + role;
     if (role === "user" || !asHtml) div.textContent = content;
-    else div.innerHTML = content; /* только наши статические ответы */
+    else div.innerHTML = content; /* nosec: только статические ответы KB/PRICING, вопрос пользователя идёт через textContent */
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
     return div;
