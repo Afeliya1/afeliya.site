@@ -1,0 +1,8 @@
+# Локальные и служебные файлы
+_archive/
+server/config.php
+server/logs/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
