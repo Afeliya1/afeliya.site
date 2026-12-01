@@ -846,7 +846,7 @@ function toast(msg, ms = 5000) {
         submitBtn.disabled = false;
         submitBtn.textContent = original;
         sending = false;
-      }, 3000);
+      }, 1500);
     }, 450);
   });
 })();
