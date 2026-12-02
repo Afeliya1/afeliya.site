@@ -25,7 +25,8 @@ const PRICING = {
     { id: "logo", name: "Логотип", price: 4900 },
     { id: "texts", name: "Тексты, за страницу", price: 1500 },
     { id: "support", name: "Поддержка, месяц", price: 3900 },
-    { id: "channel_mgmt", name: "Ведение канала, месяц", price: 4900 }
+    { id: "channel_mgmt", name: "Ведение канала, 4 поста", price: 4900, variant: "по подписке" },
+    { id: "channel_mgmt_8", name: "Ведение канала, 8 постов", price: 7900, variant: "по подписке" }
   ],
   custom: null
 };
@@ -51,20 +52,20 @@ const CONTACTS = {
 };
 
 /* «/мес» у подписочных позиций */
-const SUFFIX = { support: " /мес", channel_mgmt: " /мес" };
+const SUFFIX = { support: " /мес", channel_mgmt: " /мес", channel_mgmt_8: " /мес" };
 
 /* Что входит и для чего (данные оферты, без выдумок) */
 const COMPARE_META = {
-  vizitka: { why: "Показать, что вы есть, и принять заявку", inc: "1 страница, форма, адаптив, SEO-база" },
-  landing: { why: "Продвигать одно предложение и собирать заявки", inc: "Сценарий продаж, форма, анимации, SEO-база" },
-  corporate: { why: "Системный сайт компании с разделами", inc: "До 4 страниц, WordPress, SSL, бэкапы, SEO" },
+  vizitka: { why: "Показать, что вы есть, и принять заявку", inc: "1 страница до 5 блоков, форма, адаптив, SEO-база" },
+  landing: { why: "Продвигать одно предложение и собирать заявки", inc: "1 страница до 8 блоков, форма, анимации, SEO-база" },
+  corporate: { why: "Системный сайт компании с разделами", inc: "До 5 страниц, WordPress, SSL, бэкапы, SEO" },
   catalog: { why: "Показать ассортимент и собрать заявки", inc: "До 30 позиций, фильтры, CMS, SEO" },
   shop: { why: "Продавать онлайн, заказы — в мессенджер", inc: "Каталог, корзина, оформление, SSL, бэкапы" },
   bot: { why: "Принимать заявки прямо в Telegram", inc: "Сценарий 3–5 шагов, уведомления, связь с сайтом" },
-  channel: { why: "Аккуратный канал с понятной структурой", inc: "Шапка, описание, разделы, шаблоны постов" },
-  channel_mgmt: { why: "Регулярное наполнение без вашего участия", inc: "4 поста в месяц, оформление, ответы" },
-  miniapp: { why: "Маленький сервис внутри Telegram", inc: "Каталог/корзина/запись, без магазинов" },
-  pwa: { why: "Сервис «как приложение» без магазинов", inc: "Установка на iPhone/Android со страницы сайта" },
+  channel: { why: "Аккуратный канал с понятной структурой", inc: "Аватар, обложка, описание, закреп, 3 шаблона" },
+  channel_mgmt: { why: "Регулярное наполнение без вашего участия", inc: "8 постов/мес, оформление, ответы; 4 поста — от 4 900 ₽" },
+  miniapp: { why: "Маленький сервис внутри Telegram", inc: "До 5 экранов, каталог/корзина/запись, без магазинов" },
+  pwa: { why: "Сервис «как приложение» без магазинов", inc: "Установка на Android и компьютер, офлайн, без магазинов" },
   rustore: { why: "Android-приложение в RuStore", inc: "APK/AAB, публикация с вашей учётной записью" }
 };
 
@@ -116,7 +117,7 @@ const findItem = (id) =>
   PRICING.items.find((i) => i.id === id) || PRICING.addons.find((a) => a.id === id) || null;
 const priceLabel = (id) => {
   const it = findItem(id);
-  return it ? fmt(it.price) + " ₽" + (SUFFIX[id] || "") : "";
+  return it ? "от " + fmt(it.price) + " ₽" + (SUFFIX[id] || "") : "";
 };
 const waLink = (text) => CONTACTS.wa + "?text=" + encodeURIComponent(text);
 function openWA(text) {
@@ -337,6 +338,41 @@ function toast(msg, ms = 5000) {
   });
 })();
 
+/* ---------- Видео: грузим и играем только когда видно ---------- */
+(function initMedia() {
+  const videos = $$("video[data-autoplay]");
+  if (!videos.length) return;
+  const conn = navigator.connection || {};
+  if (REDUCED || conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "")) return;
+
+  const play = (v) => {
+    if (!v.dataset.loaded) {
+      v.preload = "auto";
+      v.load();
+      v.dataset.loaded = "1";
+    }
+    v.muted = true;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+
+  if (!("IntersectionObserver" in window)) {
+    videos.forEach(play);
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) play(entry.target);
+      else entry.target.pause();
+    });
+  }, { threshold: 0.25 });
+  videos.forEach((v) => io.observe(v));
+
+  on(document, "visibilitychange", () => {
+    if (document.hidden) videos.forEach((v) => v.pause());
+  });
+})();
+
 /* ---------- Избранное ---------- */
 (function initFavorites() {
   const favs = new Set(store.get("afeliya_favs", []));
@@ -366,7 +402,7 @@ function toast(msg, ms = 5000) {
       const strong = document.createElement("strong");
       strong.textContent = it.name;
       const small = document.createElement("small");
-      small.textContent = fmt(it.price) + " ₽" + (SUFFIX[id] || "") + " · " + it.variant;
+      small.textContent = "от " + fmt(it.price) + " ₽" + (SUFFIX[id] || "") + " · " + (it.variant || "по договору");
       name.appendChild(strong);
       name.appendChild(small);
       const del = document.createElement("button");
@@ -413,7 +449,7 @@ function toast(msg, ms = 5000) {
   on(send, "click", () => {
     const lines = Array.from(favs).map((id) => {
       const it = findItem(id);
-      return it ? "— " + it.name + " — " + fmt(it.price) + " ₽" + (SUFFIX[id] || "") : "";
+      return it ? "— " + it.name + " — от " + fmt(it.price) + " ₽" + (SUFFIX[id] || "") : "";
     }).filter(Boolean);
     if (!lines.length) return;
     const msg = "Здравствуйте! Смотрю на такой набор:\n" + lines.join("\n") + "\nПришлите, пожалуйста, точную смету.";
@@ -472,7 +508,7 @@ function toast(msg, ms = 5000) {
       items.map((it) => "<td>" + fn(it) + "</td>").join("") + "</tr>";
     table.innerHTML = // nosec: только статические PRICING/COMPARE_META, ввода пользователя нет
       head +
-      row("Цена", (it) => fmt(it.price) + " ₽" + (SUFFIX[it.id] || "")) +
+      row("Цена", (it) => "от " + fmt(it.price) + " ₽" + (SUFFIX[it.id] || "")) +
       row("Срок", (it) => it.variant) +
       row("Для чего", (it) => (COMPARE_META[it.id] || {}).why || "—") +
       row("Что входит", (it) => (COMPARE_META[it.id] || {}).inc || "—");
@@ -514,6 +550,7 @@ function toast(msg, ms = 5000) {
     if (draft.type && TYPE_ITEMS[draft.type]) state.type = draft.type;
     if (draft.item && findItem(draft.item) && state.type && TYPE_ITEMS[state.type].includes(draft.item)) state.item = draft.item;
     if (Array.isArray(draft.addons)) draft.addons.forEach((a) => { if (findItem(a)) state.addons.add(a); });
+    if (state.addons.has("channel_mgmt") && state.addons.has("channel_mgmt_8")) state.addons.delete("channel_mgmt");
     if (Number.isFinite(draft.textsPages)) state.textsPages = Math.min(20, Math.max(1, draft.textsPages));
     if (typeof draft.notes === "string") state.notes = draft.notes.slice(0, 600);
     if (state.item) setTimeout(() => toast("Черновик конструктора восстановлен"), 800);
@@ -611,7 +648,7 @@ function toast(msg, ms = 5000) {
       left.appendChild(small);
       const price = document.createElement("span");
       price.className = "item-price";
-      price.textContent = fmt(it.price) + " ₽" + (SUFFIX[id] || "");
+      price.textContent = "от " + fmt(it.price) + " ₽" + (SUFFIX[id] || "");
       btn.appendChild(left);
       btn.appendChild(price);
       on(btn, "click", () => {
@@ -646,6 +683,7 @@ function toast(msg, ms = 5000) {
     });
   });
 
+  const MGMT_IDS = ["channel_mgmt", "channel_mgmt_8"];
   $$("input[data-addon]", root).forEach((box) => {
     const id = box.getAttribute("data-addon");
     box.checked = state.addons.has(id);
@@ -654,6 +692,14 @@ function toast(msg, ms = 5000) {
       qtyOut.textContent = String(state.textsPages);
     }
     on(box, "change", () => {
+      if (box.checked && MGMT_IDS.includes(id)) {
+        MGMT_IDS.forEach((other) => {
+          if (other === id) return;
+          state.addons.delete(other);
+          const otherBox = $('input[data-addon="' + other + '"]', root);
+          if (otherBox) otherBox.checked = false;
+        });
+      }
       if (box.checked) state.addons.add(id); else state.addons.delete(id);
       if (id === "texts") qtyRow.hidden = !box.checked;
       saveDraft();
@@ -689,12 +735,12 @@ function toast(msg, ms = 5000) {
       return;
     }
     const t = total();
-    const lines = ["— " + findItem(state.item).name + " — " + fmt(findItem(state.item).price) + " ₽"];
+    const lines = ["— " + findItem(state.item).name + " — от " + fmt(findItem(state.item).price) + " ₽"];
     state.addons.forEach((id) => {
       const a = PRICING.addons.find((x) => x.id === id);
       if (!a) return;
-      if (id === "texts") lines.push("— " + a.name + " × " + state.textsPages + " — " + fmt(a.price * state.textsPages) + " ₽");
-      else lines.push("— " + a.name + " — " + fmt(a.price) + " ₽" + (SUFFIX[id] || ""));
+      if (id === "texts") lines.push("— " + a.name + " × " + state.textsPages + " — от " + fmt(a.price * state.textsPages) + " ₽");
+      else lines.push("— " + a.name + " — от " + fmt(a.price) + " ₽" + (SUFFIX[id] || ""));
     });
     let msg = "Здравствуйте! Собрал(а) заказ в конструкторе:\n" + lines.join("\n") +
       "\nИтого: от " + fmt(t.sum) + " ₽" + (t.monthly ? " + " + fmt(t.monthly) + " ₽/мес" : "") +
@@ -864,10 +910,10 @@ function toast(msg, ms = 5000) {
   const WA = '<a href="' + CONTACTS.wa + '" target="_blank" rel="noopener">WhatsApp</a>';
 
   const priceListAnswer = () =>
-    "По ценам (стартовые, точная — после брифа):<p>" +
-    "Сайты: визитка 9 900 ₽ · лендинг 19 900 ₽ · корпоративный 29 900 ₽ · каталог 34 900 ₽ · магазин 49 900 ₽.<br>" +
-    "Telegram: бот для заявок 9 900 ₽ · оформление канала 4 900 ₽ · ведение 4 900 ₽/мес.<br>" +
-    "Приложения: Mini App 29 900 ₽ · PWA 34 900 ₽ · Android в RuStore 49 900 ₽.</p>" +
+    "По ценам (стартовые, точная — в договоре):<p>" +
+    "Сайты: визитка от 9 900 ₽ · лендинг от 19 900 ₽ · корпоративный от 29 900 ₽ · каталог от 34 900 ₽ · магазин от 49 900 ₽.<br>" +
+    "Telegram: бот от 9 900 ₽ · оформление канала от 4 900 ₽ · ведение от 4 900 ₽/мес за 4 поста или от 7 900 ₽/мес за 8.<br>" +
+    "Приложения: Mini App от 29 900 ₽ · PWA от 34 900 ₽ · Android в RuStore от 49 900 ₽.</p>" +
     "Посчитать свой набор можно в <a href=\"#constructor\">конструкторе</a>";
 
   const parseSet = (t) => {
@@ -875,22 +921,33 @@ function toast(msg, ms = 5000) {
     let sum = 0;
     let hasSite = false;
     let hasBot = false;
+    const wantsMgmt = /ведение/.test(t);
+    const wantsDesign = /оформлен/.test(t);
     PRICING.items.forEach((it) => {
+      if (it.id === "channel" && wantsMgmt && !wantsDesign) return;
       const nameLower = it.name.toLowerCase();
       const matched =
         t.includes(nameLower) ||
         Object.keys(ALIAS).some((alias) => ALIAS[alias] === it.id && t.includes(alias));
       if (matched) {
         sum += it.price;
-        names.push(it.name + " " + fmt(it.price) + " ₽");
+        names.push(it.name + " от " + fmt(it.price) + " ₽");
         if (SITE_IDS.includes(it.id)) hasSite = true;
         if (it.id === "bot") hasBot = true;
       }
     });
     PRICING.addons.forEach((a) => {
+      if (a.id === "channel_mgmt") {
+        if (!wantsMgmt) return;
+        const eight = /8\s*пост/.test(t);
+        const price = eight ? 7900 : 4900;
+        sum += price;
+        names.push("Ведение канала, " + (eight ? "8" : "4") + " поста — от " + fmt(price) + " ₽/мес");
+        return;
+      }
       if ((ADDON_ALIAS[a.id] || []).some((w) => t.includes(w))) {
         sum += a.price;
-        names.push(a.name + " " + fmt(a.price) + " ₽");
+        names.push(a.name + " от " + fmt(a.price) + " ₽");
       }
     });
     let disc = 0;
@@ -906,10 +963,10 @@ function toast(msg, ms = 5000) {
     { re: /^(привет|здравствуй|добрый|хай|салют)/i,
       a: () => "Привет! Я ассистент Afeliya — отвечаю по своим данным: услуги, цены, сроки, процесс. Спросите про цену, что выбрать, как заказать — или нажмите чип ниже." },
     { re: /(что (мне )?выбрать|какой (мне )?сайт|не знаю, что|помоги выбрать|выбор)/i,
-      a: () => "Коротко по целям:<p>Просто «нужен нормальный сайт» — визитка, 9 900 ₽.<br>" +
-        "Сбор заявок, реклама, одна услуга — лендинг, 19 900 ₽.<br>" +
-        "Компания с разделами и своим контентом — корпоративный, 29 900 ₽.<br>" +
-        "Много услуг или товаров — каталог 34 900 ₽, продажи онлайн — магазин 49 900 ₽.</p>" +
+      a: () => "Коротко по целям:<p>Просто «нужен нормальный сайт» — визитка, от 9 900 ₽.<br>" +
+        "Сбор заявок, реклама, одна услуга — лендинг, от 19 900 ₽.<br>" +
+        "Компания с разделами и своим контентом — корпоративный, от 29 900 ₽.<br>" +
+        "Много услуг или товаров — каталог от 34 900 ₽, продажи онлайн — магазин от 49 900 ₽.</p>" +
         "Сомневаетесь — напишите, чем занимаетесь: подскажу. <a href=\"#constructor\">Конструктор</a> посчитает итог." },
     { re: /(свой вариант|своё|другое|не стандарт|индивидуальн|нестандарт)/i,
       a: () => "Да, свой вариант — можно. Пришлите, что за проект и что должен уметь: посчитаю отдельно, это один короткий бриф. Пожелания можно оставить и прямо в <a href=\"#constructor\">конструкторе</a> (шаг «Пожелания»)." },
@@ -923,26 +980,26 @@ function toast(msg, ms = 5000) {
     { re: /(сроки|сколько (времени|дней|дня)|долго|когда (будет|готово|запуск)|запуск)/i,
       a: () => "Сроки стартовые, от предоплаты: визитка 2–3 дня · лендинг 3–5 · корпоративный 5–7 · каталог 7–10 · магазин 10–14 дней. Бот 2–4 дня. Если согласования тянутся — срок сдвигается честно и заранее." },
     { re: /(гаранти|правки|возврат|деньги назад)/i,
-      a: () => "Гарантии: договор с фикс-ценой, 2 круга правок, 30 дней на ошибки — переделываю бесплатно. Если работа не начата — предоплата возвращается; после начала — по фактически выполненным этапам. Подробности — в <a href=\"offer.html\">оферте</a>." },
+      a: () => "Гарантии: точная цена и объём в договоре, 2 круга правок, 30 дней на ошибки — переделываю бесплатно. Если работа не начата — предоплата возвращается; после начала — по фактически выполненным этапам. Подробности — в <a href=\"offer.html\">оферте</a>." },
     { re: /(домен|хостинг)/i,
       a: () => "Домен и хостинг оформляем на вас — вы собственник, я настраиваю. SSL, бэкапы и защита форм — в каждой позиции. Стоимость — по чеку регистратора, без наценки." },
     { re: /(скидк|льгот|удешев|дешевле)/i,
       a: () => "Есть: при заказе сайта и Telegram-бота вместе — скидка 10%. Больше постоянных скидок нет: цены стартовые, без «старых цен» и наценок." },
     { re: /(app store|айтюнс|apple|айфон|ios)/i,
-      a: () => "Для iPhone честный вариант — PWA (34 900 ₽) или Mini App (29 900 ₽): ставится без App Store. Нативное приложение в App Store — отдельный проект: нужен Mac или облачная сборка, аккаунт Apple, 99 долларов в год, и одобрение Apple не гарантируется." },
+      a: () => "Нативное iOS-приложение (App Store) не делаю. Для iPhone — Telegram Mini App (от 29 900 ₽): работает внутри Telegram, устанавливать ничего не нужно." },
     { re: /(android|рустор|rustore|google play)/i,
-      a: () => "Android — через RuStore: 49 900 ₽, 14–21 день. Публикация с вашей учётной записью разработчика. Google Play не обещаем: это отдельный проект со своей сметой." },
+      a: () => "Android — через RuStore: от 49 900 ₽, 14–21 день. Публикация с вашей учётной записью разработчика. Google Play не обещаем: это отдельный проект со своей сметой." },
     { re: /(бот|telegram|мессенджер)/i,
-      a: () => "Telegram-бот для заявок — 9 900 ₽, 2–4 дня: сценарий из 3–5 шагов, уведомления вам в личный Telegram, можно привязать форму сайта. Оформление канала — 4 900 ₽, ведение — 4 900 ₽/мес (4 поста, без накруток)." },
+      a: () => "Telegram-бот для заявок — от 9 900 ₽, 2–4 дня: сценарий из 3–5 шагов, уведомления вам в личный Telegram, можно привязать форму сайта. Оформление канала — от 4 900 ₽. Ведение — от 4 900 ₽/мес за 4 поста или от 7 900 ₽/мес за 8, без накруток." },
     { re: /(контакт|написать|связат|телефон|почта|mail)/i,
       a: () => "Пишите: " + TG + " · " + WA + " · " +
         '<a href="mailto:' + CONTACTS.email + '">' + CONTACTS.email + "</a>. Отвечаю в течение дня." },
     { re: /(152|пдн|персональн|данные|cookie|cookie)/i,
       a: () => "С данными всё спокойно: форма без сервера — текст уйдёт только в моё сообщение. Политика, согласие и оферта — на отдельных страницах: <a href=\"privacy.html\">политика</a>, <a href=\"consent.html\">согласие</a>, <a href=\"offer.html\">оферта</a>." },
     { re: /(кто вы|кто ты|о вас|афелия|afeliya|студия)/i,
-      a: () => "Afeliya — веб-разработчик и маркетолог. Делаю сайты, Telegram-боты и простые приложения под ключ: от структуры и текстов до запуска. Работаю онлайн, по договору, цена и срок фиксированы." },
+      a: () => "Afeliya — веб-разработчик и маркетолог. Делаю сайты, Telegram-боты и простые приложения под ключ: от структуры и текстов до запуска. Работаю онлайн, по договору; точная цена и срок фиксируются в договоре." },
     { re: /(wordpress|сам(а)? править|редактир|админка)/i,
-      a: () => "Корпоративные сайты и каталоги делаю на WordPress — тексты, фото и цены меняете сами. Простую статику обновляю через поддержку, 3 900 ₽/мес. К сдаче всегда идёт инструкция." },
+      a: () => "Корпоративные сайты и каталоги делаю на WordPress — тексты, фото и цены меняете сами. Простую статику обновляю через поддержку, от 3 900 ₽/мес. К сдаче всегда идёт инструкция." },
     { re: /(top|топ|seo|поиск|выдач)/i,
       a: () => "Конкретные позиции в выдаче не гарантируются — они зависят от конкуренции и бюджета. Я делаю техническую базу: скорость, разметку, SEO-настройки, Метрику — чтобы продвижение вообще работало." }
   ];
@@ -958,10 +1015,10 @@ function toast(msg, ms = 5000) {
       const wantsSite = /(сайт|сайты|сайтом|лендинг|визитк|каталог|магазин|корпоратив)/.test(t);
       if (parsed.count && !(wantsSite && !parsed.hasSite)) {
         const discLine = parsed.disc
-          ? "<p>За связку «сайт + бот» −10%: " + fmt(parsed.disc) + " ₽. Итого: " + fmt(parsed.sum) + " ₽.</p>"
-          : "<p>Итого: " + fmt(parsed.sum) + " ₽.</p>";
+          ? "<p>За связку «сайт + бот» −10%: " + fmt(parsed.disc) + " ₽. Стартовый ориентир: от " + fmt(parsed.sum) + " ₽.</p>"
+          : "<p>Стартовый ориентир: от " + fmt(parsed.sum) + " ₽.</p>";
         return "Считаю по вашим данным: " + parsed.names.join(" + ") + discLine +
-          "Это ориентир — точную смету пришлю после брифа. Посмотреть набор: <a href=\"#constructor\">конструктор</a>";
+          "Точную смету пришлю после брифа. Посмотреть набор: <a href=\"#constructor\">конструктор</a>";
       }
       return priceListAnswer();
     }
